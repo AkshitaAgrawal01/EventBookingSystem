@@ -4,6 +4,7 @@ const Booking = require("../models/Booking");
 const Event = require("../models/Event");
 const stripe = require("../config/stripe");
 const mongoose = require("mongoose");
+const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
 
 const MAX_TICKETS_PER_BOOKING = 10;
 
@@ -122,8 +123,8 @@ const createCheckoutSession = async (req, res) => {
       ],
       mode: "payment",
       metadata: { bookingId: booking._id.toString() },
-      success_url: `http://localhost:5173/booking-success?bookingId=${booking._id}`,
-      cancel_url: `http://localhost:5173/booking-cancelled`,
+      success_url: `${CLIENT_URL}/booking-success?bookingId=${booking._id}`,
+      cancel_url: `${CLIENT_URL}/booking-cancelled`,
     });
 
     booking.stripeSessionId = session.id;

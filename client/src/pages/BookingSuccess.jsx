@@ -9,13 +9,10 @@ function BookingSuccess() {
   const [searchParams] = useSearchParams();
   const bookingId = searchParams.get("bookingId");
 
-  const [status, setStatus] = useState("checking"); // checking | paid | timeout | error
+  const [pollStatus, setPollStatus] = useState("checking"); // checking | paid | timeout
 
   useEffect(() => {
-    if (!bookingId) {
-      setStatus("error");
-      return;
-    }
+    if (!bookingId) return;
 
     let attempts = 0;
     let cancelled = false;
@@ -31,17 +28,17 @@ function BookingSuccess() {
         if (cancelled) return;
 
         if (booking && booking.status === "paid") {
-          setStatus("paid");
+          setPollStatus("paid");
           return;
         }
-      } catch (err) {
+      } catch {
         // A failed check is not a failed payment. Ignore it and try again.
       }
 
       if (cancelled) return;
 
       if (attempts >= MAX_ATTEMPTS) {
-        setStatus("timeout");
+        setPollStatus("timeout");
       } else {
         timerId = setTimeout(check, POLL_INTERVAL_MS);
       }
@@ -54,6 +51,9 @@ function BookingSuccess() {
       clearTimeout(timerId);
     };
   }, [bookingId]);
+
+  // No booking id in the link means there is nothing to check
+  const status = bookingId ? pollStatus : "error";
 
   if (status === "checking") {
     return (

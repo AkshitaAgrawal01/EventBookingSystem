@@ -36,7 +36,7 @@ function BookingDetails() {
     setPayError("");
     try {
       const { checkoutUrl } = await createCheckoutSession(booking._id);
-      window.location.href = checkoutUrl;
+      window.location.assign(checkoutUrl);
     } catch (err) {
       setPayError(err.response?.data?.message || "Could not start payment");
       setPaying(false);

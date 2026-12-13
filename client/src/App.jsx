@@ -10,8 +10,8 @@ import BookingSuccess from "./pages/BookingSuccess";
 import BookingCancelled from "./pages/BookingCancelled";
 import ProtectedRoute from "./components/ProtectedRoute";
 import BookingDetails from "./pages/BookingDetails";
-
-import { useAuth } from "./context/AuthContext";
+import NotFound from "./pages/NotFound";
+import { useAuth } from "./context/useAuth";
 
 function App() {
   const { loading } = useAuth();
@@ -31,6 +31,7 @@ function App() {
         <Route path="/my-bookings" element={<ProtectedRoute><MyBookings /></ProtectedRoute>}/>
         <Route path="/my-bookings/:id" element={<ProtectedRoute><BookingDetails /></ProtectedRoute>}/>
         <Route path="/create-event" element={<ProtectedRoute role="organizer"><CreateEvent /></ProtectedRoute>}/>
+        <Route path="*" element={<NotFound />} />
       </Routes>
       </main>
     </BrowserRouter>

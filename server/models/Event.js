@@ -11,9 +11,10 @@ const eventSchema = new mongoose.Schema({
     ref: "User",
     required: true,
   },
-  price: { type: Number, required: true },
-  totalCapacity: { type: Number, required: true },
-  ticketsRemaining: { type: Number, required: true },
+    price: { type: Number, required: true, min: 1 },
+  totalCapacity: { type: Number, required: true, min: 1 },
+  ticketsRemaining: { type: Number, required: true, min: 0 },
 }, { timestamps: true });
 
+eventSchema.index({ date: 1 });   // browsing upcoming events
 module.exports = mongoose.model("Event", eventSchema);

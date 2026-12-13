@@ -39,7 +39,7 @@ function MyBookings() {
     setError("");
     try {
       const { checkoutUrl } = await createCheckoutSession(bookingId);
-      window.location.href = checkoutUrl;
+      window.location.assign(checkoutUrl);
     } catch (err) {
       setError(err.response?.data?.message || "Could not start payment");
       setPayingId(null);

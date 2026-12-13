@@ -1,26 +1,25 @@
 // server/controllers/eventController.js
 const handleError = require("../utils/handleError");
 const Event = require("../models/Event");
+const { validateEventInput } = require("../utils/validators");
 
 // CREATE — organizer only
 const createEvent = async (req, res) => {
   try {
-    const { title, description, venue, date, price, totalCapacity } = req.body;
+    const { error, data } = validateEventInput(req.body);
+    if (error) {
+      return res.status(400).json({ message: error });
+    }
 
     const event = await Event.create({
-      title,
-      description,
-      venue,
-      date,
-      price,
-      totalCapacity,
-      ticketsRemaining: totalCapacity,
+      ...data,
+      ticketsRemaining: data.totalCapacity,
       organizer: req.user.userId,
     });
 
     res.status(201).json(event);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    handleError(res, err);
   }
 };
 

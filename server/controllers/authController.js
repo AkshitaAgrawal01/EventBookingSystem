@@ -1,13 +1,29 @@
-// server/controllers/authController.js
-const handleError = require("../utils/handleError");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const handleError = require("../utils/handleError");
+const { validateSignup, validateLogin } = require("../utils/validators");
+const { setAuthCookie, clearAuthCookie } = require("../utils/cookie");
 
-// SIGNUP
+const signToken = (user) =>
+  jwt.sign({ userId: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: "7d" });
+
+const publicUser = (user) => ({
+  id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+});
+
 const signup = async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { error, data } = validateSignup(req.body);
+    if (error) {
+      return res.status(400).json({ message: error });
+    }
+
+    const { name, email, password } = data;
+    const role = req.body.role === "organizer" ? "organizer" : "user";
 
     const existingUser = await User.findOne({ email });
     if (existingUser) {
@@ -15,39 +31,23 @@ const signup = async (req, res) => {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
+    const user = await User.create({ name, email, password: hashedPassword, role });
 
-    const user = await User.create({
-      name,
-      email,
-      password: hashedPassword,
-      role: role === "organizer" ? "organizer" : "user", // default safety net
-    });
-
-    const token = jwt.sign(
-      { userId: user._id, role: user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
-    );
-
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
-
-    res.status(201).json({
-      user: { id: user._id, name: user.name, email: user.email, role: user.role },
-    });
+    setAuthCookie(res, signToken(user));
+    res.status(201).json({ user: publicUser(user) });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    handleError(res, err);
   }
 };
 
-// LOGIN
 const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { error, data } = validateLogin(req.body);
+    if (error) {
+      return res.status(400).json({ message: error });
+    }
+
+    const { email, password } = data;
 
     const user = await User.findOne({ email });
     if (!user) {
@@ -59,41 +59,27 @@ const login = async (req, res) => {
       return res.status(400).json({ message: "Invalid credentials" });
     }
 
-    const token = jwt.sign(
-      { userId: user._id, role: user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
-    );
-
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
-
-    res.status(200).json({
-      user: { id: user._id, name: user.name, email: user.email, role: user.role },
-    });
+    setAuthCookie(res, signToken(user));
+    res.status(200).json({ user: publicUser(user) });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    handleError(res, err);
   }
 };
 
-const logout=async (req, res) => {
-  res.clearCookie("token");
+const logout = (req, res) => {
+  clearAuthCookie(res);
   res.status(200).json({ message: "Logged out successfully" });
 };
 
 const getMe = async (req, res) => {
   try {
-    const user = await User.findById(req.user.userId).select("-password");
+    const user = await User.findById(req.user.userId);
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
-    res.status(200).json({user: { id: user._id, name: user.name, email: user.email, role: user.role },});
+    res.status(200).json({ user: publicUser(user) });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    handleError(res, err);
   }
 };
 

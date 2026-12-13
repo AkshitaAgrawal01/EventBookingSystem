@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
 import { getEventById } from "../api/eventService";
 import { createBooking, createCheckoutSession } from "../api/bookingService";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 
 const MAX_PER_BOOKING= 10;
 
@@ -10,6 +10,7 @@ function EventDetails() {
   const { id } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -42,7 +43,7 @@ function EventDetails() {
 
   const handleBook = async () => {
     if (!user) {
-      navigate("/login");
+      navigate("/login", { state: { from: location } });
       return;
     }
 
@@ -59,7 +60,7 @@ function EventDetails() {
     try {
       const booking = await createBooking(id, quantity);
       const { checkoutUrl } = await createCheckoutSession(booking._id);
-      window.location.href = checkoutUrl;
+      window.location.assign(checkoutUrl);
     } catch (err) {
       setBookingError(err.response?.data?.message || "Booking failed");
       setSubmitting(false);

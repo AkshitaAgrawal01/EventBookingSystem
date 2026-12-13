@@ -1,21 +1,24 @@
-
-//////////////////////////////////////whaaaaaaaaa
-
-import { createContext, useState, useContext, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { getMe } from "../api/authService";
-
-const AuthContext = createContext(null);
+import { setUnauthorizedHandler } from "../api/axiosInstance";
+import { AuthContext } from "./authState";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // If any request comes back 401, the login has expired
+    setUnauthorizedHandler(() => setUser(null));
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
+  useEffect(() => {
     const checkLoggedIn = async () => {
       try {
         const data = await getMe();
         setUser(data.user);
-      } catch (err) {
+      } catch {
         setUser(null);
       } finally {
         setLoading(false);
@@ -29,8 +32,4 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  return useContext(AuthContext);
 }
