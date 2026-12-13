@@ -1,4 +1,5 @@
 // server/controllers/eventController.js
+const handleError = require("../utils/handleError");
 const Event = require("../models/Event");
 
 // CREATE — organizer only
@@ -27,7 +28,7 @@ const createEvent = async (req, res) => {
 const getEvents = async (req, res) => {
   try {
     const events = await Event.find({ date: { $gte: new Date() } })
-      .populate("organizer", "name email")
+      .populate("organizer", "name")
       .sort({ date: 1 });
     res.status(200).json(events);
   } catch (err) {
@@ -38,7 +39,7 @@ const getEvents = async (req, res) => {
 // READ ONE — public
 const getEventById = async (req, res) => {
   try {
-    const event = await Event.findById(req.params.id).populate("organizer", "name email");
+    const event = await Event.findById(req.params.id).populate("organizer", "name");
     if (!event) {
       return res.status(404).json({ message: "Event not found" });
     }

@@ -4,6 +4,8 @@ import { getEventById } from "../api/eventService";
 import { createBooking, createCheckoutSession } from "../api/bookingService";
 import { useAuth } from "../context/AuthContext";
 
+const MAX_PER_BOOKING= 10;
+
 function EventDetails() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -44,10 +46,12 @@ function EventDetails() {
       return;
     }
 
-    if (quantity < 1 || quantity > event.ticketsRemaining) {
-      setBookingError(`Choose between 1 and ${event.ticketsRemaining} tickets`);
+    const maxAllowed = Math.min(event.ticketsRemaining, MAX_PER_BOOKING);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > maxAllowed) {
+      setBookingError(`Choose between 1 and ${maxAllowed} tickets`);
       return;
     }
+
 
     setBookingError("");
     setSubmitting(true);
@@ -96,7 +100,7 @@ return (
         <input
           type="number"
           min="1"
-          max={event.ticketsRemaining}
+          max={Math.min(event.ticketsRemaining, MAX_PER_BOOKING)}
           value={quantity}
           onChange={(e) => setQuantity(Number(e.target.value))}
         />

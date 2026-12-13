@@ -1,4 +1,5 @@
 // server/controllers/authController.js
+const handleError = require("../utils/handleError");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
@@ -72,7 +73,6 @@ const login = async (req, res) => {
     });
 
     res.status(200).json({
-      token,
       user: { id: user._id, name: user.name, email: user.email, role: user.role },
     });
   } catch (err) {
