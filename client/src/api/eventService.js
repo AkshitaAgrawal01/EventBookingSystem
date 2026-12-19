@@ -14,3 +14,13 @@ export const createEvent = async (eventData) => {
   const response = await axiosInstance.post("/events", eventData);
   return response.data;
 };
+
+export const getMyEvents = async () => {
+  const response = await axiosInstance.get("/events/mine");
+  return response.data;
+};
+
+export const getEventAttendees = async (id) => {
+  const response = await axiosInstance.get(`/events/${id}/attendees`);
+  return response.data;
+};

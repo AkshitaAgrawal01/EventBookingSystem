@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { getEvents } from "../api/eventService";
 import { useAuth } from "../context/useAuth";
 import EventCard from "../components/EventCard";
+import { eventPlace } from "../utils/eventText";
 
 const STEPS = [
   {
@@ -23,18 +24,20 @@ function NextUpTicket({ event }) {
   const date = new Date(event.date);
   const day = date.toLocaleDateString(undefined, { day: "numeric" });
   const month = date.toLocaleDateString(undefined, { month: "short" });
+  const time = date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
   return (
     <Link to={`/events/${event._id}`} className="ticket">
       <div className="ticket-main">
         <p className="muted">Next up</p>
         <h2>{event.title}</h2>
-        <p className="muted">{event.venue}</p>
+        <p className="muted">{eventPlace(event)}</p>
         <p className="price">₹{event.price}</p>
       </div>
       <time className="ticket-stub" dateTime={event.date}>
         <span className="stub-day">{day}</span>
         <span className="stub-month">{month}</span>
+        <span className="stub-time">{time}</span>
       </time>
     </Link>
   );
@@ -50,9 +53,9 @@ function Home() {
 
     const loadEvents = async () => {
       try {
-        const data = await getEvents();
+        const data = await getEvents({ limit: 4 });
         if (!cancelled) {
-          setEvents(data);
+          setEvents(data.events);
           setStatus("ready");
         }
       } catch {

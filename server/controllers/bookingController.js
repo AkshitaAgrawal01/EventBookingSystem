@@ -1,11 +1,10 @@
-// server/controllers/bookingController.js
-const handleError = require("../utils/handleError");
+const mongoose = require("mongoose");
 const Booking = require("../models/Booking");
 const Event = require("../models/Event");
 const stripe = require("../config/stripe");
-const mongoose = require("mongoose");
-const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
+const handleError = require("../utils/handleError");
 
+const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
 const MAX_TICKETS_PER_BOOKING = 10;
 
 const createBooking = async (req, res) => {
@@ -31,6 +30,7 @@ const createBooking = async (req, res) => {
       return res.status(403).json({ message: "You can't book tickets for your own event" });
     }
 
+    // Check AND subtract in one database step
     const updatedEvent = await Event.findOneAndUpdate(
       { _id: eventId, ticketsRemaining: { $gte: quantity } },
       { $inc: { ticketsRemaining: -quantity } },
@@ -46,6 +46,7 @@ const createBooking = async (req, res) => {
       user: req.user.userId,
       event: eventId,
       quantity,
+      unitPrice: updatedEvent.price,
       status: "pending",
       expiresAt: new Date(Date.now() + 10 * 60 * 1000),
     });
@@ -63,17 +64,39 @@ const createBooking = async (req, res) => {
         console.error("Could not give tickets back:", releaseErr.message);
       }
     }
-    res.status(500).json({ message: err.message });
+    handleError(res, err);
   }
 };
 
-// "My bookings" — a logged-in user's own booking history
 const getMyBookings = async (req, res) => {
   try {
     const bookings = await Booking.find({ user: req.user.userId }).populate("event");
     res.status(200).json(bookings);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    handleError(res, err);
+  }
+};
+
+const getBookingById = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({ message: "Booking not found" });
+    }
+
+    const booking = await Booking.findById(id).populate({
+      path: "event",
+      populate: { path: "organizer", select: "name" },
+    });
+
+    if (!booking || booking.user.toString() !== req.user.userId) {
+      return res.status(404).json({ message: "Booking not found" });
+    }
+
+    res.status(200).json(booking);
+  } catch (err) {
+    handleError(res, err);
   }
 };
 
@@ -116,7 +139,8 @@ const createCheckoutSession = async (req, res) => {
           price_data: {
             currency: "inr",
             product_data: { name: booking.event.title },
-            unit_amount: Math.round(booking.event.price * 100),
+            // The price saved on the booking, not whatever the event costs today
+            unit_amount: Math.round((booking.unitPrice ?? booking.event.price) * 100),
           },
           quantity: booking.quantity,
         },
@@ -132,31 +156,8 @@ const createCheckoutSession = async (req, res) => {
 
     res.status(200).json({ checkoutUrl: session.url });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    handleError(res, err);
   }
 };
 
-const getBookingById = async (req, res) => {
-  try {
-    const { id } = req.params;
-
-    if (!mongoose.isValidObjectId(id)) {
-      return res.status(404).json({ message: "Booking not found" });
-    }
-
-    const booking = await Booking.findById(id).populate({
-      path: "event",
-      populate: { path: "organizer", select: "name" },
-    });
-
-    if (!booking || booking.user.toString() !== req.user.userId) {
-      return res.status(404).json({ message: "Booking not found" });
-    }
-
-    res.status(200).json(booking);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-};
-
-module.exports = { createBooking, getMyBookings, createCheckoutSession, getBookingById };
+module.exports = { createBooking, getMyBookings, getBookingById, createCheckoutSession };

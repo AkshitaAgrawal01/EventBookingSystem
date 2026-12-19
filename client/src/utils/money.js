@@ -1,0 +1,1 @@
+export const formatMoney = (amount) => `₹${amount.toLocaleString("en-IN")}`;

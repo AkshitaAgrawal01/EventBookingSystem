@@ -21,7 +21,7 @@ function Navbar() {
         {user ? (
           <>
             <NavLink to="/my-bookings">My bookings</NavLink>
-            {user.role === "organizer" && <NavLink to="/create-event">Create event</NavLink>}
+            {user.role === "organizer" && <NavLink to="/dashboard">Dashboard</NavLink>}
             <span className="user-chip">
               <span className="avatar" aria-hidden="true">{user.name.charAt(0).toUpperCase()}</span>
               <span>

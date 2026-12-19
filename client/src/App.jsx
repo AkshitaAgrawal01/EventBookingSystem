@@ -11,6 +11,8 @@ import EventDetails from "./pages/EventDetails";
 import MyBookings from "./pages/MyBookings";
 import BookingDetails from "./pages/BookingDetails";
 import CreateEvent from "./pages/CreateEvent";
+import Dashboard from "./pages/Dashboard";
+import EventAttendees from "./pages/EventAttendees";
 import BookingSuccess from "./pages/BookingSuccess";
 import BookingCancelled from "./pages/BookingCancelled";
 import NotFound from "./pages/NotFound";
@@ -43,6 +45,14 @@ function App() {
             element={<ProtectedRoute role="organizer"><CreateEvent /></ProtectedRoute>}
           />
           <Route
+            path="/dashboard"
+            element={<ProtectedRoute role="organizer"><Dashboard /></ProtectedRoute>}
+          />
+          <Route
+            path="/dashboard/events/:id/attendees"
+            element={<ProtectedRoute role="organizer"><EventAttendees /></ProtectedRoute>}
+          />
+          <Route
             path="/booking-success"
             element={<ProtectedRoute><BookingSuccess /></ProtectedRoute>}
           />
@@ -59,3 +69,4 @@ function App() {
 }
 
 export default App;
+///////seeonce

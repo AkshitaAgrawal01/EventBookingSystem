@@ -1,8 +1,12 @@
+const CATEGORIES = require("../constants/categories");
+const CITIES = require("../constants/cities");
+
 const MIN_PRICE = 1;
 const MAX_PRICE = 100000;
 const MAX_CAPACITY = 100000;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const IMAGE_URL_PATTERN = /^https:\/\/\S+$/i;
 
 const isText = (value, min, max) => {
   if (typeof value !== "string") return false;
@@ -32,15 +36,35 @@ const validateLogin = ({ email, password } = {}) => {
   return { data: { email: email.trim().toLowerCase(), password } };
 };
 
-const validateEventInput = ({ title, description, venue, date, price, totalCapacity } = {}) => {
+const validateEventInput = ({
+  title,
+  description,
+  venue,
+  city,
+  category,
+  imageUrl,
+  date,
+  price,
+  totalCapacity,
+} = {}) => {
   if (!isText(title, 3, 100)) return { error: "Title must be 3 to 100 characters" };
   if (!isText(description, 10, 2000)) return { error: "Description must be 10 to 2000 characters" };
   if (!isText(venue, 2, 150)) return { error: "Venue must be 2 to 150 characters" };
+  if (!CITIES.includes(city)) return { error: "Choose a city" };
+  if (!CATEGORIES.includes(category)) return { error: "Choose a category" };
 
-  if (typeof date !== "string") return { error: "Enter a valid date" };
+  let cleanImageUrl = "";
+  if (imageUrl !== undefined && imageUrl !== null && imageUrl !== "") {
+    if (typeof imageUrl !== "string" || imageUrl.trim().length > 500 || !IMAGE_URL_PATTERN.test(imageUrl.trim())) {
+      return { error: "Image link must be a valid https URL" };
+    }
+    cleanImageUrl = imageUrl.trim();
+  }
+
+  if (typeof date !== "string") return { error: "Enter a valid date and time" };
   const eventDate = new Date(date);
-  if (Number.isNaN(eventDate.getTime())) return { error: "Enter a valid date" };
-  if (eventDate <= new Date()) return { error: "Event date must be in the future" };
+  if (Number.isNaN(eventDate.getTime())) return { error: "Enter a valid date and time" };
+  if (eventDate <= new Date()) return { error: "Event start must be in the future" };
 
   if (!Number.isInteger(price) || price < MIN_PRICE || price > MAX_PRICE) {
     return { error: `Price must be a whole number from ₹${MIN_PRICE} to ₹${MAX_PRICE}` };
@@ -55,6 +79,9 @@ const validateEventInput = ({ title, description, venue, date, price, totalCapac
       title: title.trim(),
       description: description.trim(),
       venue: venue.trim(),
+      city,
+      category,
+      imageUrl: cleanImageUrl,
       date: eventDate,
       price,
       totalCapacity,

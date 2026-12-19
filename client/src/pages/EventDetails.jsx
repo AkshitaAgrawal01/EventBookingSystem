@@ -1,10 +1,13 @@
 import { useState, useEffect } from "react";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { getEventById } from "../api/eventService";
 import { createBooking, createCheckoutSession } from "../api/bookingService";
 import { useAuth } from "../context/useAuth";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { formatDateTime } from "../utils/bookingText";
+import { eventPlace } from "../utils/eventText";
+import EventCover from "../components/EventCover";
 
-const MAX_PER_BOOKING= 10;
+const MAX_PER_BOOKING = 10;
 
 function EventDetails() {
   const { id } = useParams();
@@ -23,8 +26,7 @@ function EventDetails() {
   useEffect(() => {
     const fetchEvent = async () => {
       try {
-        const data = await getEventById(id);
-        setEvent(data);
+        setEvent(await getEventById(id));
       } catch (err) {
         setError(err.response?.data?.message || "Could not load event");
       } finally {
@@ -33,13 +35,15 @@ function EventDetails() {
     };
     fetchEvent();
   }, [id]);
+
+  // Coming back from Stripe with the Back button restores this page from cache
   useEffect(() => {
-  const handlePageShow = (e) => {
-    if (e.persisted) setSubmitting(false);
-  };
-  window.addEventListener("pageshow", handlePageShow);
-  return () => window.removeEventListener("pageshow", handlePageShow);
-}, []);
+    const handlePageShow = (e) => {
+      if (e.persisted) setSubmitting(false);
+    };
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
 
   const handleBook = async () => {
     if (!user) {
@@ -52,7 +56,6 @@ function EventDetails() {
       setBookingError(`Choose between 1 and ${maxAllowed} tickets`);
       return;
     }
-
 
     setBookingError("");
     setSubmitting(true);
@@ -68,54 +71,60 @@ function EventDetails() {
   };
 
   if (loading) return <p>Loading event...</p>;
-  if (error) return <p style={{ color: "red" }}>{error}</p>;
+  if (error) return <p className="error">{error}</p>;
 
   const soldOut = event.ticketsRemaining === 0;
-  // add below: const soldOut = event.ticketsRemaining === 0;
-const isOwnEvent = user && event.organizer?._id === user.id;
+  const isOwnEvent = user && event.organizer?._id === user.id;
 
-return (
-  <div className="card detail">
-    <h1>{event.title}</h1>
-    <p>{event.description}</p>
-    <p className="muted">{event.venue}</p>
-    <p className="muted">
-      {new Date(event.date).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
-    </p>
-    <p className="muted">Organized by {event.organizer?.name}</p>
+  return (
+    <div className="card detail media">
+      <EventCover event={event} />
+      <div className="card-body">
+        <h1>{event.title}</h1>
+        <p className="description">{event.description}</p>
 
-    <div className="row">
-      <span className="price">₹{event.price}</span>
-      <span className="muted">
-        {soldOut ? "Sold out" : `${event.ticketsRemaining} tickets left`}
-      </span>
+        <dl className="facts">
+          <dt>When</dt>
+          <dd>{formatDateTime(event.date)}</dd>
+          <dt>Where</dt>
+          <dd>{eventPlace(event)}</dd>
+          <dt>Organizer</dt>
+          <dd>{event.organizer?.name}</dd>
+        </dl>
+
+        <div className="row">
+          <span className="price">₹{event.price}</span>
+          <span className="muted">
+            {soldOut ? "Sold out" : `${event.ticketsRemaining} tickets left`}
+          </span>
+        </div>
+
+        {isOwnEvent ? (
+          <p className="note">You're organizing this event, so you can't book tickets for it.</p>
+        ) : (
+          !soldOut && (
+            <div className="book">
+              <label>
+                Tickets
+                <input
+                  type="number"
+                  min="1"
+                  max={Math.min(event.ticketsRemaining, MAX_PER_BOOKING)}
+                  value={quantity}
+                  onChange={(e) => setQuantity(Number(e.target.value))}
+                />
+              </label>
+              <p>Total: ₹{event.price * quantity}</p>
+              {bookingError && <p className="error">{bookingError}</p>}
+              <button onClick={handleBook} disabled={submitting}>
+                {submitting ? "Redirecting to payment..." : "Book now"}
+              </button>
+            </div>
+          )
+        )}
+      </div>
     </div>
-
-    {isOwnEvent ? (
-  <p className="note">You're organizing this event, so you can't book tickets for it.</p>
-) : (
-  !soldOut && (
-    <>
-      <label>
-        Tickets
-        <input
-          type="number"
-          min="1"
-          max={Math.min(event.ticketsRemaining, MAX_PER_BOOKING)}
-          value={quantity}
-          onChange={(e) => setQuantity(Number(e.target.value))}
-        />
-      </label>
-      <p>Total: ₹{event.price * quantity}</p>
-      {bookingError && <p className="error">{bookingError}</p>}
-      <button onClick={handleBook} disabled={submitting}>
-        {submitting ? "Redirecting to payment..." : "Book now"}
-      </button>
-    </>
-  )
-)}
-  </div>
-);
+  );
 }
 
 export default EventDetails;
